@@ -150,7 +150,9 @@ def exercise_widget(width, height):
         tap(consent)
     wait_for(bound, "Android did not bind the clock widget to Quick Home")
     label("All apps")
-    label("Time")
+    wait_for(lambda: next((n for n in hierarchy().iter("node")
+                          if n.get("resource-id", "").endswith(":id/widget_time")), None),
+             "The bound clock did not appear on Home")
     screenshots("clock-widget")
     print("Android bound a clock widget to Quick Home.", flush=True)
 

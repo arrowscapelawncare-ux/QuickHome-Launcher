@@ -5,13 +5,16 @@ set -euo pipefail
 [[ "$(adb -e shell getprop ro.kernel.qemu | tr -d '\r')" == 1 ]]
 signed="$RUNNER_TEMP/quickhome-emulator-release.apk"
 signer="$ANDROID_HOME/build-tools/34.0.0/apksigner"
-"$signer" sign --ks "$HOME/.android/debug.keystore" --ks-key-alias androiddebugkey \
+keystore="$RUNNER_TEMP/quickhome-emulator.jks"
+keytool -genkeypair -keystore "$keystore" -storepass android -keypass android \
+  -alias androiddebugkey -dname 'CN=Quick Home emulator' -keyalg RSA -validity 2
+"$signer" sign --ks "$keystore" --ks-key-alias androiddebugkey \
   --ks-pass pass:android --key-pass pass:android --out "$signed" \
   app/build/outputs/apk/release/app-release-unsigned.apk
 "$signer" verify "$signed"
-adb -e shell am force-stop dev.quickhome
+adb -e uninstall dev.quickhome
 adb -e logcat -b crash -c
-adb -e install -r "$signed"
+adb -e install "$signed"
 adb -e shell cmd package set-home-activity dev.quickhome/.MainActivity
 adb -e shell input keyevent KEYCODE_HOME
 
