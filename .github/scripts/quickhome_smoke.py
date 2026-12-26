@@ -137,15 +137,20 @@ def exercise_widget(width, height):
                 return True
         return False
 
-    if not bound():
-        # Android offers Create / Allow when this home host has not been granted binding.
-        consent = next((n for n in hierarchy().iter("node")
-                        if n.get("resource-id") == "android:id/button1" or
-                        n.get("text", "").casefold() in ("create", "allow", "add widget")), None)
-        if consent is not None:
-            tap(consent)
+    def bind_or_consent():
+        if bound():
+            return True
+        # The activity may take another frame to display the system consent dialog.
+        return next((n for n in hierarchy().iter("node")
+                     if n.get("resource-id") == "android:id/button1" or
+                     n.get("text", "").casefold() in ("create", "allow")), None)
+
+    consent = wait_for(bind_or_consent, "Android did not offer widget binding")
+    if consent is not True:
+        tap(consent)
     wait_for(bound, "Android did not bind the clock widget to Quick Home")
-    foreground(PACKAGE)
+    label("All apps")
+    label("Time")
     screenshots("clock-widget")
     print("Android bound a clock widget to Quick Home.", flush=True)
 
@@ -161,6 +166,7 @@ def main():
     shell("cmd", "package", "set-home-activity", HOME)
     start = shell("am", "start", "-W", "-a", "android.intent.action.MAIN", "-c",
                   "android.intent.category.HOME", "-n", HOME)
+    (EVIDENCE / "initial-home-launch.txt").write_text(start + "\n", encoding="utf-8")
     assert "Status: ok" in start, start
     foreground(PACKAGE)
     wait_for(lambda: next((node for node in hierarchy().iter("node")

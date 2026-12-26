@@ -86,6 +86,7 @@ import dev.victorialauncher.ui.common.iconCacheGeneration
 import dev.victorialauncher.ui.common.iconColorKeys
 import dev.victorialauncher.ui.home.FavoriteEntry
 import dev.victorialauncher.ui.home.HomeRoute
+import dev.victorialauncher.ui.home.HomeRouteInputs
 import dev.victorialauncher.ui.home.HomeSettings
 import dev.victorialauncher.ui.settings.AppPickerScreen
 import dev.victorialauncher.ui.settings.FolderAppsScreen
@@ -761,7 +762,7 @@ fun VictoriaNavHost(
 
     NavHost(navController = navController, startDestination = "home") {
         composable("home") {
-            HomeRoute(
+            HomeRouteInputs(
                 cornerButtonApp = cornerButtonKey
                     ?.takeIf { it != EntryKeys.SEARCH && it != EntryKeys.ASSISTANT }
                     ?.let { appsByKey[it] },
@@ -822,7 +823,7 @@ fun VictoriaNavHost(
                     }
                 },
                 onNavigate = { route -> navController.navigate(route) },
-            )
+            ).HomeRoute()
         }
 
         composable("settings") {
