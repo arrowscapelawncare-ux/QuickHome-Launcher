@@ -27,8 +27,18 @@ def screenshots(name):
 
 
 def hierarchy():
-    shell("uiautomator", "dump", "/sdcard/quickhome-smoke.xml")
-    return ET.fromstring(adb("exec-out", "cat", "/sdcard/quickhome-smoke.xml"))
+    destination = "/data/local/tmp/quickhome-smoke.xml"
+    # Android returns success with no file while the first window is attaching.
+    # Only read a fresh dump after UI Automator confirms it wrote that window.
+    for _ in range(5):
+        message = shell("uiautomator", "dump", destination)
+        if "dumped to" in message.casefold():
+            payload = adb("exec-out", "cat", destination)
+            if payload.lstrip().startswith(b"<"):
+                return ET.fromstring(payload)
+            message = payload[:160].decode(errors="replace")
+        time.sleep(0.6)
+    raise RuntimeError("UI Automator could not capture a window: " + message)
 
 
 def wait_for(check, message, timeout=15):
@@ -96,13 +106,13 @@ def exercise_widget(width, height):
     for fraction in (0.20, 0.12, 0.30):
         x, y = str(width // 2), str(int(height * fraction))
         shell("input", "swipe", x, y, x, y, "950")
-        menu = find_label("Edit layout")
+        menu = find_label("Add widget")
         if menu is not None:
             tap(menu)
             break
+        shell("input", "keyevent", "KEYCODE_BACK")
     else:
-        raise AssertionError("Home wallpaper did not open the Edit layout menu")
-    tap_label("Add widget")
+        raise AssertionError("Home wallpaper did not open the Add widget menu")
     for _ in range(12):
         provider = find_label("Clock and date")
         if provider is not None:
@@ -197,6 +207,16 @@ if __name__ == "__main__":
         main()
     finally:
         if EVIDENCE.is_dir():
+            captures = {
+                "last_crash.txt": ["shell", "run-as", PACKAGE, "cat", "files/last_crash.txt"],
+                "crash-buffer.txt": ["logcat", "-b", "crash", "-d"],
+                "exit-info.txt": ["shell", "dumpsys", "activity", "exit-info", PACKAGE],
+            }
+            for name, args in captures.items():
+                result = subprocess.run(["adb", "-e", *args], capture_output=True, timeout=30)
+                (EVIDENCE / name).write_bytes(result.stdout + result.stderr)
+                if name == "last_crash.txt" and result.returncode == 0:
+                    print(result.stdout.decode(errors="replace"), flush=True)
             # Keep failure evidence even if UI Automator cannot read the last window.
             try:
                 screenshots("last-screen")
