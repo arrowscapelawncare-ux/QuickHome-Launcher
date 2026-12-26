@@ -10,4 +10,6 @@
 -->
 <full-backup-content>
     <exclude domain="file" path="datastore" />
+    <exclude domain="sharedpref" path="quickhome.xml" />
+    <exclude domain="sharedpref" path="widget-host.xml" />
 </full-backup-content>

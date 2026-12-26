@@ -1,15 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dev.victorialauncher.ui.theme
 
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Shapes
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Shadow
@@ -17,6 +14,10 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.lerp
+import dev.victorialauncher.VictoriaApp
 import android.graphics.Typeface
 import androidx.compose.ui.text.font.FontFamily
 import java.io.File
@@ -63,20 +64,33 @@ fun widgetTypeface(font: AppFont, fontFile: String?): Typeface = when (font) {
 
 private val customTypefaceCache = mutableMapOf<String, Typeface>()
 
-private val DarkColors = darkColorScheme(
-    primary = Color(0xFF7FD1E0),
-    onPrimary = Color(0xFF00363F),
-    background = Color.Transparent,
-    surface = Color(0xFF1B2733),
-    onSurface = Color(0xFFE3E8EC),
-)
+internal val ForestAccent = Color(0xFF506D3E)
 
-private val LightColors = lightColorScheme(
-    primary = Color(0xFF10707F),
-    background = Color.Transparent,
-    surface = Color(0xFFF3F6F8),
-    onSurface = Color(0xFF1B2733),
-)
+private fun quickHomeColors(accent: Color, dark: Boolean): androidx.compose.material3.ColorScheme {
+    val surface = if (dark) Color(0xFF19241D) else Color(0xFFF4F6EE)
+    val ink = if (dark) Color(0xFFE4ECD9) else Color(0xFF1B2A1F)
+    val base = if (dark) darkColorScheme() else lightColorScheme()
+    // Keep the selected hue legible both as a control and as text on a panel.
+    var primary = accent
+    fun contrast(a: Color, b: Color): Float {
+        val x = a.luminance()
+        val y = b.luminance()
+        return (maxOf(x, y) + 0.05f) / (minOf(x, y) + 0.05f)
+    }
+    val toward = if (dark) Color.White else Color.Black
+    while (contrast(primary, surface) < 4.5f) primary = lerp(primary, toward, 0.12f)
+    val onPrimary = if (contrast(primary, Color.White) >= contrast(primary, Color.Black)) Color.White else Color.Black
+    val container = lerp(surface, accent, if (dark) 0.33f else 0.17f)
+    return base.copy(
+        primary = primary, onPrimary = onPrimary, primaryContainer = container, onPrimaryContainer = ink,
+        secondary = primary, onSecondary = onPrimary, secondaryContainer = container, onSecondaryContainer = ink,
+        tertiary = primary, onTertiary = onPrimary, tertiaryContainer = container, onTertiaryContainer = ink,
+        background = Color.Transparent, onBackground = ink, surface = surface, onSurface = ink,
+        surfaceTint = primary, surfaceVariant = lerp(surface, accent, 0.13f),
+        onSurfaceVariant = lerp(ink, surface, 0.18f), outline = lerp(ink, surface, 0.43f),
+        outlineVariant = lerp(ink, surface, 0.75f),
+    )
+}
 
 /**
  * Corners, so a menu is as round as the things it opens over.
@@ -99,16 +113,11 @@ fun VictoriaTheme(
 ) {
     val darkTheme = isSystemInDarkTheme()
     val context = LocalContext.current
-    // On Android 12+, use the system's Material You palette (derived from the user's
-    // wallpaper) so Settings/dialogs feel like stock Android instead of a bespoke skin;
-    // background stays transparent regardless, since the home screen relies on it to let
-    // the real wallpaper show through.
-    val baseColors = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-    } else {
-        if (darkTheme) DarkColors else LightColors
+    val prefs = (context.applicationContext as VictoriaApp).prefs
+    val accent by prefs.quickHomeAccent.collectAsState(initial = null)
+    val colors = androidx.compose.runtime.remember(accent, darkTheme) {
+        quickHomeColors(accent?.let { Color(it) } ?: ForestAccent, darkTheme)
     }
-    val colors = baseColors.copy(background = Color.Transparent)
     val baseTypography = MaterialTheme.typography
     val fontFamily = fontFamilyOf(font, fontFile)
     val typography = baseTypography.copy(

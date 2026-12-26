@@ -26,11 +26,11 @@ android {
     }
 
     defaultConfig {
-        applicationId = "dev.victorialauncher"
+        applicationId = "dev.quickhome"
         minSdk = 26
         targetSdk = 35
-        versionCode = 179
-        versionName = "0.99.9"
+        versionCode = 7
+        versionName = "2.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

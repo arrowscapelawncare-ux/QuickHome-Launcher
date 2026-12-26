@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dev.victorialauncher
 
-import android.content.ComponentName
+import android.content.Intent
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
@@ -32,7 +32,9 @@ object LauncherTestUtils {
      * preference directly, so there's no chooser dialog to dismiss afterward.
      */
     fun setAsDefaultHome() {
-        val component = ComponentName(targetPackageName(), MainActivity::class.java.name)
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val query = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).setPackage(context.packageName)
+        val component = requireNotNull(query.resolveActivity(context.packageManager))
         uiDevice().executeShellCommand(
             "cmd package set-home-activity ${component.flattenToString()}",
         )

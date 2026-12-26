@@ -13,5 +13,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Victoria Launcher"
+rootProject.name = "Quick Home"
 include(":app")

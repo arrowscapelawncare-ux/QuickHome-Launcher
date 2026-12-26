@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dock_apps">Všetky aplikácie</string>
+    <string name="dock_actions">Rýchle akcie</string>
+    <string name="dock_search">Hľadať</string>
+    <string name="dock_wifi">Wi-Fi</string>
+    <string name="dock_bluetooth">Bluetooth</string>
+    <string name="dock_display">Obrazovka</string>
+    <string name="dock_sound">Zvuk</string>
+    <string name="dock_customize">Prispôsobiť Quick Home</string>
+    <string name="dock_settings_unavailable">Nastavenia Androidu nie sú dostupné</string>
+</resources>

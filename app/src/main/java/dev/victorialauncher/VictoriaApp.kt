@@ -34,15 +34,16 @@ class VictoriaApp : Application() {
         super.onCreate()
         // First, so a crash on the way up is still recorded.
         CrashLog.install(this)
+        widgetHost = VictoriaAppWidgetHost(this, HOST_ID)
         prefs = Prefs(this)
         appRepository = AppRepository(this, prefs, appScope)
         iconPackRepository = IconPackRepository(this)
-        widgetHost = VictoriaAppWidgetHost(this, HOST_ID)
         // Nothing else keeps the clock widget's battery line current; see the object.
         ClockWidgetBattery.watch(this)
     }
 
     companion object {
-        const val HOST_ID = 1024
+        // Android keys bindings by package and host ID. Keep Quick Home's original host.
+        const val HOST_ID = 4392
     }
 }

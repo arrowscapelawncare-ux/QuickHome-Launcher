@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dock_apps">Alle Apps</string>
+    <string name="dock_actions">Schnellaktionen</string>
+    <string name="dock_search">Suchen</string>
+    <string name="dock_wifi">WLAN</string>
+    <string name="dock_bluetooth">Bluetooth</string>
+    <string name="dock_display">Display</string>
+    <string name="dock_sound">Ton</string>
+    <string name="dock_customize">Quick Home anpassen</string>
+    <string name="dock_settings_unavailable">Die Android-Einstellungen sind nicht verfügbar</string>
+</resources>

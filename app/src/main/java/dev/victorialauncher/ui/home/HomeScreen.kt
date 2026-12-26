@@ -354,6 +354,7 @@ fun HomeScreen(
     onOpenCornerAssistant: () -> Unit = {},
     /** Where the corner button is in the window, or null when there is none to keep clear. */
     onCornerButtonBounds: (Rect?) -> Unit = {},
+    modifier: Modifier = Modifier,
 ) {    // Appended at the point of showing rather than stored in the label, so a rename still
     // wins and turning this off needs no re-reading of every app.
     val workSuffix = stringResource(R.string.app_work_suffix)
@@ -731,7 +732,7 @@ fun HomeScreen(
         ),
     ) {
     Box(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
             .onSizeChanged { viewportHeight = it.height }
             .onGloballyPositioned { rootY = it.positionInWindow().y }

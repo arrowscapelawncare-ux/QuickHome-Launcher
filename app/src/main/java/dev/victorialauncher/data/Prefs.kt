@@ -140,6 +140,7 @@ private val Context.dataStore: DataStore<Preferences>
             val file = app.preferencesDataStoreFile(PREFS_NAME)
             PreferenceDataStoreFactory.create(
                 corruptionHandler = ReplaceFileCorruptionHandler { salvagePreferences(file) },
+                migrations = listOf(QuickHomeMigration.from(app)),
                 produceFile = { file },
             )
         }.also { store = it }
@@ -151,12 +152,23 @@ private const val EXPORT_FORMAT = 1
 /** [json] to write out, and whether anything belonging to the private space was left out of it. */
 data class ExportResult(val json: String, val omittedPrivateSpace: Boolean)
 
+internal fun MutablePreferences.writeFavorites(ids: List<String>) {
+    this[Prefs.Keys.FAVORITES] = ids.joinToString("\n")
+}
+
+internal fun MutablePreferences.writeWidgetIds(ids: List<Int>) {
+    this[Prefs.Keys.WIDGET_IDS] = ids.joinToString(",")
+    this[Prefs.Keys.WIDGET_ID] = ids.firstOrNull() ?: -1
+}
+
 class Prefs(private val context: Context) {
 
     // The settings whose values are app keys take their names from PrivateSpaceExport, which is
     // what has to recognise every one of them by name to keep a locked space out of a backup. A
     // name spelled out in both places is a name that can be changed in one of them.
-    private object Keys {
+    internal object Keys {
+        val QUICK_HOME_ACCENT = intPreferencesKey("quickhome_accent_argb")
+        val QUICK_HOME_MIGRATED = booleanPreferencesKey("quickhome_legacy_migrated")
         val HIDDEN_APPS = stringSetPreferencesKey(PREF_HIDDEN_APPS)
         val FREQUENT_EXCLUDED = stringSetPreferencesKey(PREF_FREQUENT_EXCLUDED)
         val FREQUENT_PINNED = stringSetPreferencesKey(PREF_FREQUENT_PINNED)
@@ -321,6 +333,7 @@ class Prefs(private val context: Context) {
         val values = JSONObject()
         var omittedPrivateSpace = false
         stored.asMap().forEach { (key, rawValue) ->
+            if (key == Keys.QUICK_HOME_MIGRATED) return@forEach
             val value = stripPrivateSpaceFromExport(key.name, rawValue, stripOtherProfiles)
             if (value == null) {
                 omittedPrivateSpace = true
@@ -342,7 +355,7 @@ class Prefs(private val context: Context) {
         }
         val json = JSONObject()
             .put("format", EXPORT_FORMAT)
-            .put("app", "Victoria Launcher")
+            .put("app", "Quick Home")
             .put("values", values)
             .toString(2)
         return ExportResult(json, omittedPrivateSpace)
@@ -361,6 +374,7 @@ class Prefs(private val context: Context) {
             val values = root.getJSONObject("values")
             buildList {
                 values.keys().forEach { name ->
+                    if (name == Keys.QUICK_HOME_MIGRATED.name) return@forEach
                     val entry = values.getJSONObject(name)
                     // Pair(...) rather than `to`: DataStore has an infix `to` of its own on
                     // Key, which builds a Preferences.Pair and not the one wanted here.
@@ -385,7 +399,9 @@ class Prefs(private val context: Context) {
         }.getOrNull() ?: return false
 
         context.dataStore.edit { store ->
+            val migrated = store[Keys.QUICK_HOME_MIGRATED]
             store.clear()
+            if (migrated != null) store[Keys.QUICK_HOME_MIGRATED] = migrated
             parsed.forEach { (key, value) ->
                 @Suppress("UNCHECKED_CAST")
                 store[key as Preferences.Key<Any>] = value
@@ -398,10 +414,6 @@ class Prefs(private val context: Context) {
     private fun readFavorites(pref: Preferences): List<String> =
         pref[Keys.FAVORITES]?.split("\n")?.filter { it.isNotBlank() } ?: emptyList()
 
-    private fun MutablePreferences.writeFavorites(list: List<String>) {
-        this[Keys.FAVORITES] = list.joinToString("\n")
-    }
-
     /**
      * Absent means this install predates multiple widgets, so the lone [Keys.WIDGET_ID] is
      * promoted. An empty string is different: it means every widget was removed, and must not
@@ -413,10 +425,14 @@ class Prefs(private val context: Context) {
         return raw.split(",").mapNotNull { it.trim().toIntOrNull() }.filter { it > 0 }
     }
 
-    private fun MutablePreferences.writeWidgetIds(ids: List<Int>) {
-        this[Keys.WIDGET_IDS] = ids.joinToString(",")
-        // Mirrored so a downgrade to a single-widget build still finds one.
-        this[Keys.WIDGET_ID] = ids.firstOrNull() ?: -1
+    val quickHomeAccent: Flow<Int?> =
+        data.map { it[Keys.QUICK_HOME_ACCENT] }.distinctUntilChanged()
+
+    suspend fun setQuickHomeAccent(argb: Int?) {
+        context.dataStore.edit { pref ->
+            if (argb == null) pref.remove(Keys.QUICK_HOME_ACCENT)
+            else pref[Keys.QUICK_HOME_ACCENT] = argb or 0xff000000.toInt()
+        }
     }
 
     val hiddenApps: Flow<Set<String>> =

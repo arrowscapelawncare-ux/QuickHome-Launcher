@@ -536,8 +536,12 @@ fun AppListScreen(
     val searchFocus = remember { FocusRequester() }
     // Asked for after the overlay is actually placed: a focus request against a field that has
     // not been laid out yet throws, and the field arrives with the rest of the list.
-    LaunchedEffect(searchFocusTick) {
-        if (searchFocusTick > 0 && searchEnabled) runCatching { searchFocus.requestFocus() }
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    LaunchedEffect(searchFocusTick, visible) {
+        if (searchFocusTick > 0 && visible && searchEnabled) {
+            withFrameNanos { }
+            if (runCatching { searchFocus.requestFocus() }.isSuccess) keyboard?.show()
+        }
     }
     LaunchedEffect(visible, autoKeyboard, searchEnabled) {
         if (visible && autoKeyboard && searchEnabled) {

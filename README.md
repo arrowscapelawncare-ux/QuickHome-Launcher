@@ -1,21 +1,14 @@
-# Victoria Launcher
+# Quick Home
 
-An open source alternative to [Niagara Launcher](https://niagaralauncher.app) — a
-minimal, list-based Android home screen.
+Quick Home 2.0 is a native Android launcher with a forest-green accent and the Devil’s Avocado icon. It is based on [Victoria Launcher v0.99.9](https://github.com/adelmonte/victoria-launcher/tree/v0.99.9) by adelmonte and contributors. It requires Android 8.0 or later.
 
-![Victoria Launcher](docs/banner2.png)
+## Install or update
 
-## Install
+Install the signed Quick Home APK over version 1.5 to keep access to its existing data. Both versions must use the same development certificate. The application ID is `dev.quickhome`. Choose **Settings → Apps → Default apps → Home app → Quick Home** if Android asks which launcher to use.
 
-[<img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png" alt="Get it on F-Droid" height="70">](https://f-droid.org/packages/dev.victorialauncher/)
+On first launch, Quick Home imports the active 1.5 profile’s favorites in order and its accent color. It also imports saved widget IDs that Android still assigns to Quick Home. Other 1.5 profiles and layout snapshots stay in the old preference store. The new launcher uses Victoria’s native settings and layout system.
 
-Or grab the APK from [Releases](../../releases). Both carry the same signature,
-so you can move between them without uninstalling.
-
-Once it is installed, pick Victoria Launcher under
-**Settings → Apps → Default apps → Home app**.
-
-Requires Android 8.0 (API 26) or newer.
+On Home, **All apps** opens the alphabetical list, **Quick actions** opens system shortcuts, and **Search** takes you directly to app search. Change the forest accent under **Settings → Appearance → Quick Home accent**.
 
 ## Getting started
 
@@ -42,38 +35,17 @@ names every app you have arranged and a backup that runs without the app cannot
 leave a private space out of it.
 
 Work profiles are picked up automatically. A private space needs Android 15 or
-later and Victoria set as your default home app.
-
-## Changelog
-
-Per-release notes live in
-[fastlane/metadata/android/en-US/changelogs](fastlane/metadata/android/en-US/changelogs),
-and are shown on each [GitHub release](../../releases) and on the app's F-Droid
-page.
-
-## Reporting something
-
-One thing per issue. A ticket with nine requests in it gets one reply covering nine
-things, and the eight you did not care about bury the one you did.
-
-For a bug, say what you did, what you expected, and what happened — and which version, on
-which phone. Most of what looks broken turns out to depend on a setting, so say if you
-have changed any. A screenshot or a recording is worth more than any description of how
-something looks or moves.
-
-For a request, say what you are trying to do and not only the feature you have in mind.
-There is often already a way, and where there is not, knowing the goal tends to change the
-shape of the answer.
+later and Quick Home set as your default home app.
 
 ## Build
 
 You need JDK 17 and an Android SDK with platform 35.
 
 ```sh
-./gradlew assembleDebug
+./gradlew testDebugUnitTest assembleRelease
 ```
 
-Translations are very welcome — see [TRANSLATING.md](docs/TRANSLATING.md).
+Without a local signing configuration this build produces an unsigned release APK. The original Quick Home identity is needed to issue an in-place update.
 
 See [CONTRIBUTING.md](docs/CONTRIBUTING.md) for the full build and contribution
 notes, and [ARCHITECTURE.md](docs/ARCHITECTURE.md) for how the code fits together.

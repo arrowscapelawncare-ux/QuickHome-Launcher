@@ -2,7 +2,13 @@
 package dev.victorialauncher
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.Until
+import dev.victorialauncher.data.Prefs
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -38,6 +44,30 @@ class LauncherSmokeTest {
     fun pressingHomeBringsTheLaunchersOwnUiToTheForeground() {
         LauncherTestUtils.goHome()
         assertEquals(targetPackage, device.currentPackageName)
+    }
+
+    @Test
+    fun dockSearchWorksWhenTheNormalAppListSearchFieldIsHidden() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val prefs = Prefs(context.applicationContext)
+        val previous = runBlocking { prefs.appListSearchEnabled.first() }
+        val allApps = By.text(context.getString(R.string.dock_apps))
+        val search = By.text(context.getString(R.string.dock_search))
+        val field = By.pkg(targetPackage).clazz("android.widget.EditText")
+        try {
+            runBlocking { prefs.setAppListSearchEnabled(false) }
+            LauncherTestUtils.goHome()
+            checkNotNull(device.wait(Until.findObject(allApps), 6000)).click()
+            assertTrue(device.wait(Until.gone(allApps), 6000))
+            assertTrue(device.wait(Until.gone(field), 6000))
+            device.pressBack()
+            checkNotNull(device.wait(Until.findObject(search), 6000)).click()
+            assertTrue(device.wait(Until.hasObject(field.focused(true)), 6000))
+            assertTrue(!runBlocking { prefs.appListSearchEnabled.first() })
+        } finally {
+            runBlocking { prefs.setAppListSearchEnabled(previous) }
+            device.pressHome()
+        }
     }
 
     @Test

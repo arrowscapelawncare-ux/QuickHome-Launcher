@@ -398,6 +398,16 @@ fun SettingsScreen(
     // typing at the search box — and a row written twice is a row that drifts.
     val entries = listOf(
         // ---- Appearance ----
+        SettingsEntry(SettingsSection.APPEARANCE, stringResource(R.string.settings_quickhome_accent), "color colour forest accent") {
+            val prefs = (context.applicationContext as VictoriaApp).prefs
+            val scope = rememberCoroutineScope()
+            val accent by prefs.quickHomeAccent.collectAsState(initial = null)
+            OptionalColorRow(
+                label = stringResource(R.string.settings_quickhome_accent),
+                color = accent, default = dev.victorialauncher.ui.theme.ForestAccent,
+                onSet = { value -> scope.launch { prefs.setQuickHomeAccent(value) } },
+            )
+        },
         SettingsEntry(SettingsSection.APPEARANCE, stringResource(R.string.settings_preview)) {
             RowPreview(previewApp, iconSizeDp, labelSizeSp, font, fontFile, itemSpacingDp)
         },
@@ -1014,7 +1024,7 @@ fun SettingsScreen(
         SettingsEntry(
             SettingsSection.NOTIFICATIONS, stringResource(R.string.settings_notification_badge_color), "count badge dot colour",
             visible = notificationBadges,
-        ) { BadgeColorRow(notificationBadgeColor, onSetNotificationBadgeColor) },
+        ) { OptionalColorRow(stringResource(R.string.settings_notification_badge_color), notificationBadgeColor, MaterialTheme.colorScheme.primary, onSetNotificationBadgeColor) },
         SettingsEntry(SettingsSection.NOTIFICATIONS, stringResource(R.string.settings_notification_previews), "text message preview home") {
             SwitchRowWithDetail(
                 label = stringResource(R.string.settings_notification_previews),
@@ -1303,7 +1313,7 @@ fun SettingsScreen(
                             label = stringResource(R.string.settings_crash_copy),
                             detail = stringResource(R.string.settings_crash_detail),
                             onClick = {
-                                clipboard.setPrimaryClip(ClipData.newPlainText("Victoria crash", crash))
+                                clipboard.setPrimaryClip(ClipData.newPlainText("Quick Home crash", crash))
                                 Toast.makeText(context, R.string.settings_crash_copied, Toast.LENGTH_SHORT).show()
                                 CrashLog.clear(context)
                                 crashCleared = true
@@ -1859,9 +1869,9 @@ private fun DimColorRow(dimColor: Int, onSetDimColor: (Int) -> Unit) {
 }
 
 @Composable
-private fun BadgeColorRow(badgeColor: Int?, onSetBadgeColor: (Int?) -> Unit) {
+private fun OptionalColorRow(label: String, color: Int?, default: Color, onSet: (Int?) -> Unit) {
     var picking by remember { mutableStateOf(false) }
-    val shown = badgeColor?.let { Color(it) } ?: MaterialTheme.colorScheme.primary
+    val shown = color?.let { Color(it) } ?: default
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -1870,12 +1880,12 @@ private fun BadgeColorRow(badgeColor: Int?, onSetBadgeColor: (Int?) -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            stringResource(R.string.settings_notification_badge_color),
+            label,
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.weight(1f),
         )
-        if (badgeColor != null) {
-            TextButton(onClick = { onSetBadgeColor(null) }) { Text(stringResource(R.string.action_reset)) }
+        if (color != null) {
+            TextButton(onClick = { onSet(null) }) { Text(stringResource(R.string.action_reset)) }
         }
         Box(
             modifier = Modifier
@@ -1887,7 +1897,7 @@ private fun BadgeColorRow(badgeColor: Int?, onSetBadgeColor: (Int?) -> Unit) {
     if (picking) {
         ColorPickerDialog(
             initial = shown.toArgb(),
-            onConfirm = { onSetBadgeColor(it); picking = false },
+            onConfirm = { onSet(it); picking = false },
             onDismiss = { picking = false },
         )
     }

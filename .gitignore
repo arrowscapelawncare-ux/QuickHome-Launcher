@@ -9,6 +9,8 @@ dist/
 # Local machine configuration — never commit
 local.properties
 keystore.properties
+*.p12
+*.pem
 *.keystore
 *.jks
 

@@ -39,7 +39,7 @@
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
 
     <application
-        android:name=".VictoriaApp"
+        android:name="dev.victorialauncher.VictoriaApp"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -51,7 +51,7 @@
         android:supportsRtl="true">
 
         <activity
-            android:name=".MainActivity"
+            android:name="dev.victorialauncher.MainActivity"
             android:exported="true"
             android:launchMode="singleTask"
             android:stateNotNeeded="true"
@@ -60,6 +60,13 @@
             android:theme="@style/Theme.VictoriaLauncher"
             android:windowSoftInputMode="adjustResize"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden">
+        </activity>
+
+        <!-- Keep the Home component selected by Quick Home 1.x when installing an update. -->
+        <activity-alias
+            android:name="dev.quickhome.MainActivity"
+            android:targetActivity="dev.victorialauncher.MainActivity"
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -69,10 +76,10 @@
                 <category android:name="android.intent.category.HOME" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
-        </activity>
+        </activity-alias>
 
         <activity
-            android:name=".widget.WidgetPickerActivity"
+            android:name="dev.victorialauncher.widget.WidgetPickerActivity"
             android:exported="false"
             android:excludeFromRecents="true"
             android:taskAffinity=""
@@ -83,7 +90,7 @@
              answered and gone, so it stays out of recents and off the back stack, and it
              keeps its own task affinity rather than joining the HOME task it appears over. -->
         <activity
-            android:name=".shortcut.PinShortcutActivity"
+            android:name="dev.victorialauncher.shortcut.PinShortcutActivity"
             android:exported="true"
             android:excludeFromRecents="true"
             android:noHistory="true"
@@ -96,9 +103,9 @@
         </activity>
 
         <service
-            android:name=".service.VictoriaAccessibilityService"
+            android:name="dev.victorialauncher.service.VictoriaAccessibilityService"
             android:exported="true"
-            android:label="Victoria Launcher gestures"
+            android:label="Quick Home gestures"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>
                 <action android:name="android.accessibilityservice.AccessibilityService" />
@@ -111,7 +118,7 @@
         <!-- The clock widget's own settings. Exported because the system starts it on behalf
              of whichever launcher is showing the widget, including this one. -->
         <activity
-            android:name=".widget.ClockWidgetConfigActivity"
+            android:name="dev.victorialauncher.widget.ClockWidgetConfigActivity"
             android:exported="true"
             android:excludeFromRecents="true"
             android:taskAffinity=""
@@ -127,16 +134,16 @@
         <!-- Tasker and the like switch favorites on and off here (#233). Ignored unless the
              user turned switches on and the broadcast carries their key. -->
         <receiver
-            android:name=".SwitchReceiver"
+            android:name="dev.victorialauncher.SwitchReceiver"
             android:exported="true"
             tools:ignore="ExportedReceiver">
             <intent-filter>
-                <action android:name="dev.victorialauncher.SET_SWITCH" />
+                <action android:name="dev.quickhome.SET_SWITCH" />
             </intent-filter>
         </receiver>
 
         <receiver
-            android:name=".widget.ClockWidgetProvider"
+            android:name="dev.victorialauncher.widget.ClockWidgetProvider"
             android:exported="true"
             android:label="@string/widget_clock_label">
             <intent-filter>
@@ -151,7 +158,7 @@
              be able to reach it, and disabled until a widget is actually set to show weather:
              a receiver a stranger can reach should not exist while the feature is off. -->
         <receiver
-            android:name=".widget.ClockWidgetWeatherReceiver"
+            android:name="dev.victorialauncher.widget.ClockWidgetWeatherReceiver"
             android:enabled="false"
             android:exported="true">
             <intent-filter>
@@ -160,9 +167,9 @@
         </receiver>
 
         <service
-            android:name=".media.NowPlayingListenerService"
+            android:name="dev.victorialauncher.media.NowPlayingListenerService"
             android:exported="true"
-            android:label="Victoria Launcher Now Playing"
+            android:label="Quick Home Now Playing"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />

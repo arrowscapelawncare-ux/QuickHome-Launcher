@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dock_apps">Pob ap</string>
+    <string name="dock_actions">Camau cyflym</string>
+    <string name="dock_search">Chwilio</string>
+    <string name="dock_wifi">Wi-Fi</string>
+    <string name="dock_bluetooth">Bluetooth</string>
+    <string name="dock_display">Sgrin</string>
+    <string name="dock_sound">Sain</string>
+    <string name="dock_customize">Addasu Quick Home</string>
+    <string name="dock_settings_unavailable">Nid yw gosodiadau Android ar gael</string>
+</resources>

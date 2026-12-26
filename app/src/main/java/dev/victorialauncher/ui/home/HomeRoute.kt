@@ -21,6 +21,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -42,6 +43,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalConfiguration
@@ -466,6 +470,17 @@ fun HomeRoute(
     // Bumped to ask the list for the cursor, for the openings that are a search rather than
     // a look — the corner button set to it. A count because the same request can come twice.
     var searchFocusTick by remember { mutableIntStateOf(0) }
+    var dockListMode by remember { mutableStateOf<DockListMode?>(null) }
+    var dockBounds by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
+    var showQuickActions by remember(homeIntentTick) { mutableStateOf(false) }
+
+    fun openDockList(mode: DockListMode) {
+        dockListMode = mode
+        appListQuery = ""
+        appListVisible = true
+        scope.launch { openAnim.snapTo(openDistancePx) }
+        if (mode == DockListMode.Search) searchFocusTick++
+    }
 
     // A keystroke on the home screen opens the list already searching for it. Only when there
     // is a search field to type into: without one the query filters a list showing no sign of
@@ -474,7 +489,8 @@ fun HomeRoute(
         if (typedToSearch.isEmpty()) return@LaunchedEffect
         val taken = typedToSearch
         onTypedToSearchHandled(taken)
-        if (!settings.appListSearch || homeEditMode || bandEditMode) return@LaunchedEffect
+        val fieldAvailable = settings.appListSearch || dockListMode == DockListMode.Search
+        if (!fieldAvailable || homeEditMode || bandEditMode) return@LaunchedEffect
         if (!appListVisible) {
             appListVisible = true
             openAnim.snapTo(openDistancePx)
@@ -486,6 +502,8 @@ fun HomeRoute(
 
     fun closeAppList(snap: Boolean = false) {
         appListQuery = ""
+        dockListMode = null
+        searchFocusTick = 0
         scope.launch { openAnim.snapTo(0f) }
         launchClose?.cancel()
         launchClose = null
@@ -735,9 +753,11 @@ fun HomeRoute(
                     .background(Color(settings.dimColor).copy(alpha = wallpaperDim)),
             )
         }
-        Box(
+        Column(
             modifier = Modifier
+                .fillMaxSize()
                 .graphicsLayer { alpha = homeAlpha }
+                .then(if (appListVisible || bandEditMode) Modifier.clearAndSetSemantics {} else Modifier)
                 .then(
                     // Hidden, but still laid out: an AppWidgetHostView that is never placed
                     // loses its layout and comes back with its text collapsed.
@@ -767,6 +787,7 @@ fun HomeRoute(
             }
             CompositionLocalProvider(LocalIconConfig provides homeIconConfig) {
                 HomeScreen(
+                    modifier = Modifier.weight(1f),
                     stripInsetSide = if (!stripAlwaysVisible) null else settings.edgeSide,
                     edgeZoneSide = settings.edgeSide,
                     edgeZoneExtentDp = settings.edgeZoneWidthDp + insetLiveDp,
@@ -790,15 +811,7 @@ fun HomeRoute(
                             Toast.makeText(context, R.string.corner_assistant_missing, Toast.LENGTH_SHORT).show()
                         }
                     },
-                    onOpenCornerSearch = {
-                        appListVisible = true
-                        appListQuery = ""
-                        // Opened the whole way, as tapping the edge does. Marking it visible is
-                        // not opening it: the list is drawn against this, so without it the
-                        // button produced the half-faded list of a swipe abandoned part way.
-                        scope.launch { openAnim.snapTo(openDistancePx) }
-                        searchFocusTick++
-                    },
+                    onOpenCornerSearch = { openDockList(DockListMode.Search) },
                     onCornerButtonBounds = { cornerButtonBounds = it },
                     favoritesReorderable = settings.favoritesSource == FavoritesSource.MANUAL,
                     shortcutSwipe = settings.shortcutSwipe,
@@ -1022,7 +1035,20 @@ fun HomeRoute(
                     onOpenSettings = { onNavigate("settings") },
                 )
             }
+            if (!homeEditMode && !bandEditMode) {
+                QuickHomeDock(
+                    onAllApps = { openDockList(DockListMode.Browse) },
+                    onQuickActions = { showQuickActions = true },
+                    onSearch = { openDockList(DockListMode.Search) },
+                    modifier = Modifier.align(Alignment.CenterHorizontally)
+                        .onGloballyPositioned { dockBounds = it.boundsInWindow() },
+                )
+            }
         }
+        if (showQuickActions) QuickActionsSheet(
+            onDismiss = { showQuickActions = false },
+            onCustomize = { showQuickActions = false; onNavigate("settings") },
+        )
 
         // Kept composed and measured even while hidden, just never placed. Not placing it
         // means it neither draws nor receives touches.
@@ -1132,7 +1158,7 @@ fun HomeRoute(
                 // Under Most used, this is what keeps an app on the home screen (#214).
                 favoritesEditable = true,
                 showSettingsRow = settings.showSettingsRow,
-                autoKeyboard = autoKeyboard,
+                autoKeyboard = autoKeyboard && dockListMode == null,
                 searchFocusTick = searchFocusTick,
                 holdScrollSpeed = settings.holdScrollSpeed,
                 dimOthers = settings.dimOthersScrubbing,
@@ -1150,7 +1176,7 @@ fun HomeRoute(
                     closeAppList()
                 },
                 lastLetterToLine = lastLetterToLine,
-                searchEnabled = settings.appListSearch,
+                searchEnabled = settings.appListSearch || dockListMode == DockListMode.Search,
                 searchAtBottom = settings.appListSearchBottom,
                 sectionTopPercent = settings.sectionTopPercent,
                 listState = appListState,
@@ -1345,11 +1371,11 @@ fun HomeRoute(
                 val insetDp = if (side == EdgeSide.LEFT) insetLeftDp else insetRightDp
                 // The strip runs the full height, and the corner button can sit under it;
                 // so it stops above the button whenever the two share any width.
-                val keepOut = cornerButtonBounds?.takeIf { !appListVisible }?.let { b ->
+                val keepOut = if (appListVisible) 0.dp else listOfNotNull(cornerButtonBounds, dockBounds).maxOfOrNull { b ->
                     val d = densityNow.density
                     val reach = (insetDp + settings.edgeZoneWidthDp) * d
                     val overlaps = if (side == EdgeSide.LEFT) b.left < reach else b.right > view.width - reach
-                    if (overlaps) ((view.height - b.top) / d).dp else null
+                    if (overlaps) ((view.height - b.top) / d).dp else 0.dp
                 } ?: 0.dp
                 EdgeTouchZone(
                     side = side,
@@ -1392,6 +1418,8 @@ fun HomeRoute(
 }
 
 private fun iconPickerRoute(key: String) = "iconpicker/" + Uri.encode(key)
+
+private enum class DockListMode { Browse, Search }
 
 /** Display and behavior settings the home destination reads, grouped so they travel as one. */
 @Immutable

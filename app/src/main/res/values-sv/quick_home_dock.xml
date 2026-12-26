@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dock_apps">Alla appar</string>
+    <string name="dock_actions">Snabbåtgärder</string>
+    <string name="dock_search">Sök</string>
+    <string name="dock_wifi">Wi-Fi</string>
+    <string name="dock_bluetooth">Bluetooth</string>
+    <string name="dock_display">Skärm</string>
+    <string name="dock_sound">Ljud</string>
+    <string name="dock_customize">Anpassa Quick Home</string>
+    <string name="dock_settings_unavailable">Android-inställningarna är inte tillgängliga</string>
+</resources>
